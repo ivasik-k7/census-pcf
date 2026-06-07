@@ -1,0 +1,13 @@
+# Editable BOSH vm_type catalog for right-sizing recommendations.
+# right-sizing picks the smallest vm_type whose cpu+ram cover observed p95 usage
+# plus headroom. Keep this in sync with your Ops Manager vm_types.
+name,cpu,ram_mb,note
+micro,1,1024,Errand/jumpbox
+small,1,2048,Light worker
+small.disk,2,4096,Small with extra disk
+medium,2,4096,Default app/diego cell baseline
+medium.mem,2,8192,Memory-biased
+large,4,8192,Diego cell
+large.cpu,8,8192,CPU-biased
+xlarge,4,16384,Database/heavy
+xlarge.mem,8,32768,Large database

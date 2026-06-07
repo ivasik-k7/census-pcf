@@ -1,0 +1,5 @@
+{ "resources": [
+  { "name": "diego_docker", "enabled": true },
+  { "name": "service_instance_sharing", "enabled": false },
+  { "name": "app_bits_upload", "enabled": true }
+], "pagination": { "next": null } }

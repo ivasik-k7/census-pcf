@@ -1,0 +1,4 @@
+{ "resources": [
+  { "index": 0, "state": "CRASHED", "uptime": 0, "usage": {}, "mem_quota": 268435456, "disk_quota": 536870912 },
+  { "index": 1, "state": "CRASHED", "uptime": 0, "usage": {}, "mem_quota": 268435456, "disk_quota": 536870912 }
+] }

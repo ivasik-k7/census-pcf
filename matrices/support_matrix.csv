@@ -1,0 +1,27 @@
+# Editable EOL / support matrix for PCF Census risk analysis.
+# kind  : one of stack | stemcell_os | buildpack | tile
+# name  : the entity name as it appears in the foundation (matched case-insensitively, substring for tiles)
+# status: supported | deprecated | eol
+# eol_date: ISO date the version went/ goes end-of-life (informational; blank if supported)
+# note  : guidance shown in the assessment report
+kind,name,status,eol_date,note
+stack,cflinuxfs3,eol,2023-04-30,Migrate apps to cflinuxfs4
+stack,cflinuxfs4,supported,,Current supported stack
+stack,windows,supported,,
+stemcell_os,ubuntu-trusty,eol,2019-04-30,Upgrade stemcell line
+stemcell_os,ubuntu-xenial,eol,2021-04-30,Upgrade to ubuntu-jammy
+stemcell_os,ubuntu-bionic,eol,2023-04-30,Upgrade to ubuntu-jammy
+stemcell_os,ubuntu-jammy,supported,,Current supported stemcell
+buildpack,staticfile_buildpack,supported,,
+buildpack,java_buildpack,supported,,
+buildpack,ruby_buildpack,supported,,
+buildpack,nodejs_buildpack,supported,,
+buildpack,php_buildpack,deprecated,,Verify continued support
+buildpack,python_buildpack,supported,,
+buildpack,binary_buildpack,supported,,
+buildpack,dotnet_core_buildpack,supported,,
+tile,cf,supported,,Tanzu Application Service
+tile,p-mysql,deprecated,2024-12-31,Migrate to VMware SQL / Tanzu MySQL
+tile,p-redis,supported,,
+tile,p-rabbitmq,supported,,
+tile,pivotal-container-service,deprecated,2024-10-31,TKGI deprecation; evaluate TKG

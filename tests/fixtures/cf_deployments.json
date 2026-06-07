@@ -1,0 +1,1 @@
+{ "resources": [ { "guid": "dep-1", "state": "DEPLOYED", "status": { "value": "FINALIZED", "reason": "DEPLOYED" }, "relationships": { "app": { "data": { "guid": "a-frontend" } } } } ], "pagination": { "next": null } }

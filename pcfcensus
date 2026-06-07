@@ -1,0 +1,576 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ivan Kovtun
+#
+# pcfcensus — PCF Census: a strictly read-only inventory & assessment CLI for a
+# Pivotal/VMware Tanzu (PCF/TAS) foundation, across Ops Manager, BOSH, and
+# Cloud Foundry.
+#
+# Commands:
+#   scan (default)  collect inventory + utilization + risk/readiness analysis
+#   configure       create/update a named profile (aws-cli style)
+#   config          show the effective config + credential source (redacted)
+#   doctor          diagnose readiness and show next steps (offline)
+#   demo            full run on bundled fixtures (no foundation/credentials)
+#   profiles        list profiles  (profiles show NAME)
+#   upload DIR      ship a run's output to a destination
+#   schedule        manage a cron job (add|list|remove|run)
+#   upgrade         self-update from GitHub Releases
+#   completion      print a shell completion script
+#   version | help
+#
+# pcfcensus issues ONLY read/query/GET operations against OM, BOSH, and CF. It
+# never creates, modifies, scales, stops, starts, restages, pushes, deletes,
+# binds, configures, applies changes, or runs errands/tasks. See README.
+
+set -euo pipefail
+
+# --- Locate self / load library ---------------------------------------------
+SELF_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)"
+if [ -L "${BASH_SOURCE[0]}" ]; then
+  _real="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || true)"
+  [ -n "$_real" ] && SELF_DIR="$(cd -- "$(dirname -- "$_real")" && pwd -P)"
+fi
+# shellcheck source=lib/common.sh
+source "${SELF_DIR}/lib/common.sh"
+# Required foundation modules.
+for _m in om_ro bosh_ro cf_ro profile diagnostics; do
+  # shellcheck disable=SC1090
+  source "${SELF_DIR}/lib/${_m}.sh"
+done
+# Optional modules added in later build stages — sourced if present so each
+# stage stays runnable.
+for _m in upload schedule upgrade completion \
+          collect_foundation collect_bosh collect_cf collect_raw collect_metrics \
+          analyze_risks rightsize report; do
+  # shellcheck disable=SC1090
+  [ -f "${SELF_DIR}/lib/${_m}.sh" ] && source "${SELF_DIR}/lib/${_m}.sh"
+done
+
+PCFCENSUS_VERSION="$(resolve_version)"
+
+# --- Defaults for CLI-settable values ---------------------------------------
+COMMAND=""
+EXPLICIT_COMMAND=0       # 1 once a real command token is seen (so bare --help -> full usage)
+CONFIG_FILE_EXPLICIT=""
+PROFILE="${PCFCENSUS_PROFILE:-}"
+DO_DRY_RUN=0
+WANT_HELP=0
+OUTPUT_FORMAT="table"
+RUN_COMPLETE=0
+declare -a ARGS=()
+declare -A CLI=()
+
+usage() {
+  local b="$C_BOLD" r="$C_RST" d="$C_DIM"
+  cat <<EOF
+${b}PCF Census${r} — a strictly read-only inventory & assessment CLI for a
+Pivotal / VMware Tanzu (PCF/TAS) foundation: Ops Manager, BOSH, and Cloud Foundry.
+
+${b}USAGE${r}
+  pcfcensus [scan] [options]            collect inventory + utilization + risks
+  pcfcensus <command> [options]
+  pcfcensus help [command]             detailed help (try: pcfcensus help scan)
+
+${b}COMMANDS${r}
+  ${b}scan${r}        (default) collect inventory + utilization + risk/readiness analysis
+  ${b}demo${r}        run the FULL pipeline on bundled sample data (no foundation, no creds)
+  ${b}dry-run${r}     (-n flag on scan) read-only connectivity check to each plane, then exit
+  ${b}configure${r}   create/update a named profile — interactive or '--set KEY=VAL'
+  ${b}config${r}      print the effective, resolved configuration + credential SOURCE
+  ${b}doctor${r}      diagnose tool/config/credential/output readiness (offline) with a verdict
+  ${b}profiles${r}    list configured profiles ('profiles show NAME' prints one)
+  ${b}upload${r}      ship a run directory to a destination ('upload DIR --dest URL')
+  ${b}schedule${r}    manage a recurring scan+upload via cron (add|list|remove|run)
+  ${b}upgrade${r}     self-update from the official GitHub Releases (checksum-verified)
+  ${b}completion${r}  print a shell completion script (bash|zsh|fish)
+  ${b}version${r}     print the version and attribution
+  ${b}help${r}        this help, or 'help <command>' for command-specific help
+
+${b}SCAN OPTIONS${r}
+  -p, --profile NAME        use a configured profile (~/.config/pcfcensus/profiles)
+  -n, --dry-run             read-only connectivity check to each plane, then exit
+  -C, --config FILE         load a specific config file instead of a profile
+      --perf-days N         optional Prometheus look-back window (0 = point-in-time)
+      --output DIR          base output directory (default ./output)
+      --dest URL            upload the run when it finishes (see scheme list below)
+      --format table|json   final result: table (human, stderr) or json (machine, stdout)
+      --insecure            allow self-signed TLS to OM and CF (warns loudly)
+      --fixtures DIR        OFFLINE: read canned JSON instead of contacting the foundation
+      --no-raw              skip the verbatim raw/ resource archive (on by default)
+
+${b}SCOPE FILTERS${r}  (slice large estates)
+      --org NAME            limit to one Cloud Foundry org
+      --space NAME          limit to one space (within --org)
+      --deployment NAME     limit to one BOSH deployment
+      --app GLOB            limit apps by name glob, e.g. --app 'web-*'
+
+${b}GLOBAL OPTIONS${r}
+  -q, --quiet               errors only        -v, --verbose   debug to stderr
+      --no-color            disable color (also honors \$NO_COLOR)
+      --no-progress         no transient progress line
+  -h, --help                help (per command: 'pcfcensus <command> --help')
+      --version             print version
+
+${b}UPLOAD DESTINATIONS${r}  (--dest URL / UPLOAD_DEST)
+  /local/or/nfs/path  (default)   s3://bucket/prefix      gs://bucket/prefix
+  az://container/prefix           sftp://user@host/path   https://host/repo (PUT / JFrog)
+
+${b}OUTPUT${r}
+  Each run writes ./output/<UTC-timestamp>/ : one CSV + JSON per category,
+  a combined inventory.json, summary.md + summary.html, a redacted run.log, and
+  a raw/ archive of every read-only response as-is (raw/<plane>/<name>.json;
+  disable with --no-raw).
+
+${b}EXIT CODES${r}
+  0 ok · 2 usage/bad args · 3 connectivity/auth · 4 partial data · 130 interrupted · 1 other
+
+${b}EXAMPLES${r}
+  pcfcensus demo                          # see everything on bundled sample data
+  pcfcensus configure prod                # set up a profile (aws-cli style)
+  pcfcensus --profile prod doctor         # readiness check
+  pcfcensus --profile prod --dry-run      # read-only first contact
+  pcfcensus --profile prod                # full scan
+  pcfcensus --org system --format json    # scoped scan, machine-readable result
+  pcfcensus upload ./output/2026... --dest s3://bucket/pcfcensus
+
+${b}SAFETY${r}: strictly read-only across Ops Manager, BOSH, and Cloud Foundry — it
+never pushes, scales, deletes, binds, restages, applies changes, or runs
+errands/tasks. Enforced by per-plane allowlists + GET-only curl + a build-time
+guard. Secrets come from env / OS keyring / prompt — never a profile, never logs.
+
+$(credit_line)
+EOF
+}
+
+help_for() {
+  case "${1:-}" in
+    scan) cat <<'EOF'
+pcfcensus scan — collect inventory, utilization, and risk/readiness (default command)
+
+USAGE: pcfcensus [scan] [options]
+OPTIONS:
+  -p, --profile NAME     use a configured profile
+  -n, --dry-run          read-only connectivity check to OM/BOSH/CF, then exit
+      --org/--space/--deployment NAME   scope filters
+      --app GLOB         limit apps by name glob
+      --perf-days N      optional Prometheus look-back window (0 = point-in-time)
+      --output DIR       base output directory
+      --dest URL         upload the run (see `pcfcensus upload --help`)
+      --format table|json
+      --insecure         allow self-signed TLS (warns)
+      --fixtures DIR     OFFLINE: read canned JSON instead of contacting the foundation
+EXAMPLES:
+  pcfcensus --profile prod
+  pcfcensus --org system --no-progress --format json
+  pcfcensus -n -p prod      # dry-run connectivity check
+EOF
+      ;;
+    configure) cat <<'EOF'
+pcfcensus configure [PROFILE] — create/update a profile (aws-cli style)
+
+Interactive (TTY), or non-interactive with --set. Writes
+~/.config/pcfcensus/profiles/<PROFILE>.env (mode 600, NO secrets).
+EXAMPLES:
+  pcfcensus configure
+  pcfcensus configure prod --set OM_TARGET=https://opsman.lab --set CF_API=https://api.sys.lab
+EOF
+      ;;
+    config)   echo "pcfcensus config — print the effective config + credential SOURCE (never values). Honors --profile/--config." ;;
+    doctor)   echo "pcfcensus doctor — diagnose tool/config/credential/output readiness with a go/no-go verdict. Offline." ;;
+    demo)     echo "pcfcensus demo — run the FULL pipeline on bundled fixtures (no foundation, no credentials)." ;;
+    profiles|profile) cat <<'EOF'
+pcfcensus profiles [show PROFILE] — list profiles, or print one.
+EOF
+      ;;
+    upload) cat <<'EOF'
+pcfcensus upload DIR [--dest URL] — ship a run directory to a destination.
+DEST schemes: /local/path (default) · s3:// · gs:// · az:// · sftp:// · https:// (PUT/JFrog)
+Auth via the ambient chain (AWS_*, gcloud, az, ssh) or UPLOAD_TOKEN (Bearer).
+EOF
+      ;;
+    schedule) cat <<'EOF'
+pcfcensus schedule add|list|remove|run — manage a recurring scan+upload (cron).
+  add [--profile P] [--cron "EXPR" | --preset N]   list   remove [--profile P]   run --profile P
+EOF
+      ;;
+    upgrade)  echo "pcfcensus upgrade [--check] — self-update from the official GitHub Releases (fixed source, checksum-verified)." ;;
+    *) usage ;;
+  esac
+}
+
+_is_command() { case "$1" in scan|configure|profiles|profile|config|doctor|demo|upload|schedule|upgrade|completion|version|help) return 0;; *) return 1;; esac; }
+
+# --- Parse CLI --------------------------------------------------------------
+parse_args() {
+  COMMAND=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -n|--dry-run)  DO_DRY_RUN=1 ;;
+      -q|--quiet)    PCFCENSUS_VERBOSITY=0 ;;
+      -v|--verbose)  PCFCENSUS_VERBOSITY=2 ;;
+      --no-color)    PCFCENSUS_NO_COLOR=1 ;;
+      --no-progress) PCFCENSUS_NO_PROGRESS=1 ;;
+      --no-raw)      PCFCENSUS_RAW=0 ;;
+      --raw)         PCFCENSUS_RAW=1 ;;
+      --format)      OUTPUT_FORMAT="$2"; shift ;;
+      --format=*)    OUTPUT_FORMAT="${1#*=}" ;;
+      -p|--profile)  PROFILE="$2"; shift ;;
+      --profile=*)   PROFILE="${1#*=}" ;;
+      -C|--config)   CONFIG_FILE_EXPLICIT="$2"; shift ;;
+      --config=*)    CONFIG_FILE_EXPLICIT="${1#*=}" ;;
+      --org)         CLI[SCOPE_ORG]="$2"; shift ;;
+      --org=*)       CLI[SCOPE_ORG]="${1#*=}" ;;
+      --space)       CLI[SCOPE_SPACE]="$2"; shift ;;
+      --space=*)     CLI[SCOPE_SPACE]="${1#*=}" ;;
+      --deployment)  CLI[SCOPE_DEPLOYMENT]="$2"; shift ;;
+      --deployment=*)CLI[SCOPE_DEPLOYMENT]="${1#*=}" ;;
+      --app)         CLI[SCOPE_APP_GLOB]="$2"; shift ;;
+      --app=*)       CLI[SCOPE_APP_GLOB]="${1#*=}" ;;
+      --perf-days)   CLI[PERF_WINDOW_DAYS]="$2"; shift ;;
+      --perf-days=*) CLI[PERF_WINDOW_DAYS]="${1#*=}" ;;
+      --output)      CLI[OUTPUT_DIR]="$2"; shift ;;
+      --output=*)    CLI[OUTPUT_DIR]="${1#*=}" ;;
+      --dest)        CLI[UPLOAD_DEST]="$2"; shift ;;
+      --dest=*)      CLI[UPLOAD_DEST]="${1#*=}" ;;
+      --insecure)    CLI[OM_SKIP_SSL_VALIDATION]="true"; CLI[CF_SKIP_SSL]="true" ;;
+      --cron)        CLI[__cron]="$2"; shift ;;
+      --cron=*)      CLI[__cron]="${1#*=}" ;;
+      --preset)      CLI[__preset]="$2"; shift ;;
+      --preset=*)    CLI[__preset]="${1#*=}" ;;
+      --fixtures)    PCFCENSUS_FIXTURES="$2"; shift ;;
+      --fixtures=*)  PCFCENSUS_FIXTURES="${1#*=}" ;;
+      -h|--help)     WANT_HELP=1 ;;
+      --version)     echo "pcfcensus ${PCFCENSUS_VERSION}"; exit 0 ;;
+      --)            shift; while [ $# -gt 0 ]; do ARGS+=("$1"); shift; done; break ;;
+      --*)           ARGS+=("$1") ;;
+      *)             if [ -z "$COMMAND" ] && _is_command "$1"; then COMMAND="$1"; EXPLICIT_COMMAND=1; else ARGS+=("$1"); fi ;;
+    esac
+    shift
+  done
+  [ -z "$COMMAND" ] && COMMAND="scan"
+  export PCFCENSUS_FIXTURES="${PCFCENSUS_FIXTURES:-}"
+  setup_colors
+}
+
+_suggest_command() {
+  local w="$1" c best="" bestlen=0 n
+  for c in scan configure config doctor demo profiles upload schedule upgrade completion version help; do
+    # substring match either way -> strong signal, suggest immediately
+    case "$c" in "$w"*|*"$w"*) printf ' Did you mean '\''pcfcensus %s'\''?' "$c"; return;; esac
+    case "$w" in "$c"*) printf ' Did you mean '\''pcfcensus %s'\''?' "$c"; return;; esac
+    # else track the command sharing the longest common prefix
+    n=0; while [ -n "${w:$n:1}" ] && [ "${w:$n:1}" = "${c:$n:1}" ]; do n=$((n+1)); done
+    [ "$n" -gt "$bestlen" ] && { bestlen="$n"; best="$c"; }
+  done
+  [ "$bestlen" -ge 3 ] && printf ' Did you mean '\''pcfcensus %s'\''?' "$best"
+}
+
+# Resolve the config file. Precedence: --config > --profile NAME > 'default'
+# profile > repo ./.env > built-in defaults.
+resolve_config() {
+  if [ -n "$CONFIG_FILE_EXPLICIT" ]; then RESOLVED_CONFIG_FILE="$CONFIG_FILE_EXPLICIT"; return; fi
+  if [ -n "$PROFILE" ]; then
+    RESOLVED_CONFIG_FILE="$(pcfcensus_profile_file "$PROFILE")"
+    [ -f "$RESOLVED_CONFIG_FILE" ] || die "$EX_USAGE" "Profile '${PROFILE}' not found (${RESOLVED_CONFIG_FILE}). Create it: pcfcensus configure ${PROFILE}"
+    return
+  fi
+  local dp; dp="$(pcfcensus_profile_file default)"
+  if [ -f "$dp" ]; then PROFILE="default"; RESOLVED_CONFIG_FILE="$dp"; return; fi
+  RESOLVED_CONFIG_FILE="${SELF_DIR}/.env"
+}
+
+apply_cli_overrides() {
+  local k
+  [ "${#CLI[@]}" -gt 0 ] || return 0
+  for k in "${!CLI[@]}"; do
+    case "$k" in __*) continue;; esac     # internal (cron/preset), not config keys
+    printf -v "$k" '%s' "${CLI[$k]}"
+  done
+}
+
+validate_config() {
+  [[ "${PERF_WINDOW_DAYS}" =~ ^[0-9]+$ ]] || usage_error "PERF_WINDOW_DAYS must be a number"
+  [[ "${THRESHOLD_CERT_EXPIRY_DAYS}" =~ ^[0-9]+$ ]] || usage_error "THRESHOLD_CERT_EXPIRY_DAYS must be a number"
+}
+
+# Is a plane configured (endpoint present and not the placeholder)?
+om_configured()   { [ -n "${OM_TARGET:-}" ]      && [ "${OM_TARGET}" != "https://opsman.example.com" ]; }
+bosh_configured() { [ -n "${BOSH_ENVIRONMENT:-}" ]; }
+cf_configured()   { [ -n "${CF_API:-}" ]         && [ "${CF_API}" != "https://api.sys.example.com" ]; }
+
+# Resolve a secret for a plane: env > keyring > prompt (TTY). Sets the named var.
+_resolve_secret() { # _resolve_secret <VAR> <prompt-label> <keyring-field>
+  local var="$1" label="$2" field="$3"
+  [ -n "${!var:-}" ] && { redact_register "${!var}"; return 0; }
+  if [ "${PASSWORD_SOURCE:-prompt}" = "keyring" ] && [ -n "$PROFILE" ]; then
+    local v; v="$(keyring_get "$PROFILE" "$field" 2>/dev/null || true)"
+    [ -n "$v" ] && { printf -v "$var" '%s' "$v"; redact_register "$v"; dbg "${var} from keyring"; return 0; }
+  fi
+  if [ -t 0 ]; then
+    local v; printf '%s%s%s: ' "$C_BOLD" "$label" "$C_RST" >&2; read -rs v; echo >&2
+    printf -v "$var" '%s' "$v"; redact_register "$v"
+  fi
+  return 0
+}
+
+# Resolve credentials & export the env each CLI reads. No-op in fixture mode.
+prepare_connection() {
+  [ -n "${PCFCENSUS_FIXTURES}" ] && { info "Fixture mode: ${PCFCENSUS_FIXTURES} (no foundation contact)"; return 0; }
+
+  if ! om_configured && ! bosh_configured && ! cf_configured; then
+    err "No plane is configured (OM_TARGET / BOSH_ENVIRONMENT / CF_API all unset or placeholder)."
+    err "  Configure: pcfcensus configure        Check: pcfcensus doctor        Try offline: pcfcensus demo"
+    exit "$EX_USAGE"
+  fi
+
+  # Ops Manager.
+  if om_configured; then
+    if [ -n "${OM_CLIENT_ID:-}" ]; then _resolve_secret OM_CLIENT_SECRET "OM client secret" om_client_secret
+    else _resolve_secret OM_PASSWORD "Ops Manager password (${OM_USERNAME:-?})" om_password; fi
+    export OM_TARGET OM_USERNAME="${OM_USERNAME:-}" OM_PASSWORD="${OM_PASSWORD:-}" \
+           OM_CLIENT_ID="${OM_CLIENT_ID:-}" OM_CLIENT_SECRET="${OM_CLIENT_SECRET:-}" \
+           OM_SKIP_SSL_VALIDATION="${OM_SKIP_SSL_VALIDATION:-false}"
+    [ "${OM_SKIP_SSL_VALIDATION}" = "true" ] && warn "OM_SKIP_SSL_VALIDATION=true — TLS verification to Ops Manager is DISABLED."
+  fi
+  # BOSH.
+  if bosh_configured; then
+    _resolve_secret BOSH_CLIENT_SECRET "BOSH client secret (${BOSH_CLIENT:-?})" bosh_client_secret
+    export BOSH_ENVIRONMENT BOSH_CLIENT="${BOSH_CLIENT:-}" BOSH_CLIENT_SECRET="${BOSH_CLIENT_SECRET:-}"
+    [ -n "${BOSH_CA_CERT:-}" ] && export BOSH_CA_CERT
+  fi
+  # Cloud Foundry — private CF_HOME per run; authenticate read-only.
+  if cf_configured; then
+    if [ -n "${CF_CLIENT_ID:-}" ]; then _resolve_secret CF_CLIENT_SECRET "CF client secret" cf_client_secret
+    else _resolve_secret CF_PASSWORD "CF password (${CF_USERNAME:-?})" cf_password; fi
+    export CF_HOME; CF_HOME="$(mktemp -d)"; register_tmp "$CF_HOME"
+    cf_login || die "$EX_CONN" "cf authentication failed (check CF_API / credentials / TLS)."
+  fi
+}
+
+# Authenticate to CF read-only (token cached in the private CF_HOME).
+cf_login() {
+  local skip=(); [ "${CF_SKIP_SSL:-false}" = "true" ] && { skip=(--skip-ssl-validation); warn "CF_SKIP_SSL=true — TLS verification to CF is DISABLED."; }
+  cf_ro api "$CF_API" "${skip[@]}" >/dev/null 2>&1 || return 1
+  if [ -n "${CF_CLIENT_ID:-}" ]; then
+    cf_ro auth "$CF_CLIENT_ID" "$CF_CLIENT_SECRET" --client-credentials >/dev/null 2>&1
+  else
+    CF_USERNAME="${CF_USERNAME:-}" CF_PASSWORD="${CF_PASSWORD:-}" cf_ro auth >/dev/null 2>&1
+  fi
+}
+
+# --- Output assembly --------------------------------------------------------
+init_output() {
+  RUN_TS="$(date -u +%Y%m%dT%H%M%SZ)"
+  RUN_DIR="${OUTPUT_DIR%/}/${RUN_TS}"
+  mkdir -p "$RUN_DIR"
+  RUN_LOG="${RUN_DIR}/run.log"; : >"$RUN_LOG"
+  printf '# %s\n# run %s\n\n' "$(credit_line)" "$RUN_TS" >>"$RUN_LOG"
+  if raw_enabled; then RAW_DIR="${RUN_DIR}/raw"; mkdir -p "$RAW_DIR"; dbg "Raw capture -> ${RAW_DIR}"; fi
+  info "Run output: ${RUN_DIR}"
+  dbg "pcfcensus ${PCFCENSUS_VERSION} | perf=${PERF_WINDOW_DAYS}d | scope org='${SCOPE_ORG:-}' space='${SCOPE_SPACE:-}' deployment='${SCOPE_DEPLOYMENT:-}' app='${SCOPE_APP_GLOB:-}'"
+}
+
+# Assemble inventory.json from whatever per-table JSON files the collectors
+# wrote. Missing tables default to [] so the file always has a stable shape.
+# 'foundation' is a single-object table -> emitted as an object, not an array.
+assemble_inventory() {
+  local d="$RUN_DIR" t key j args=() prog
+  prog='{ meta: { tool: "pcfcensus", name: $name, version: $version, generated_at: $generated_at, author: $author, license: $license, copyright: $copyright },'
+  while IFS= read -r t; do
+    key="$(schema_inventory_key "$t")"
+    j="$(cat "${d}/${t}.json" 2>/dev/null || true)"; [ -n "$j" ] || j='[]'
+    args+=(--argjson "$t" "$j")
+    if [ "$t" = "foundation" ]; then
+      prog+=" ${key}: (\$${t} | if type==\"array\" then (.[0] // {}) else . end),"
+    else
+      prog+=" ${key}: \$${t},"
+    fi
+  done < <(schema_tables)
+  prog+=' counts: {'
+  while IFS= read -r t; do
+    [ "$t" = "foundation" ] && continue
+    prog+=" ${t}: (\$${t}|length),"
+  done < <(schema_tables)
+  prog="${prog%,} } }"
+  "$JQ_BIN" -n "${args[@]}" \
+    --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg version "$PCFCENSUS_VERSION" --arg name "$PCFCENSUS_NAME" \
+    --arg author "$PCFCENSUS_AUTHOR" --arg license "$PCFCENSUS_LICENSE" \
+    --arg copyright "© ${PCFCENSUS_YEAR} ${PCFCENSUS_AUTHOR}" \
+    "$prog" >"${d}/inventory.json"
+  ok "Assembled inventory.json"
+}
+
+# --- Commands ---------------------------------------------------------------
+cmd_dry_run() {
+  info "Dry run: validating read-only connectivity (no data is written to any plane)."
+  local any=0 fail=0
+
+  if om_configured || [ -n "${PCFCENSUS_FIXTURES}" ]; then
+    any=1
+    if out="$(om_get om_info /api/v0/info 2>/dev/null)"; then
+      ok "Ops Manager: $("$JQ_BIN" -r '.info.version // "reachable"' <<<"$out" 2>/dev/null || echo reachable)"
+    else warn "Ops Manager: could not read /api/v0/info"; fail=1; fi
+  fi
+  if bosh_configured || [ -n "${PCFCENSUS_FIXTURES}" ]; then
+    any=1
+    if out="$(bosh_query bosh_env environment --json 2>/dev/null)"; then
+      ok "BOSH director: $("$JQ_BIN" -r '.Tables[0].Rows[0].version // .version // "reachable"' <<<"$out" 2>/dev/null || echo reachable)"
+    else warn "BOSH: could not read director environment"; fail=1; fi
+  fi
+  if cf_configured || [ -n "${PCFCENSUS_FIXTURES}" ]; then
+    any=1
+    if out="$(cf_get cf_info /v3/info 2>/dev/null)"; then
+      ok "Cloud Foundry: $("$JQ_BIN" -r '.name // "reachable"' <<<"$out" 2>/dev/null || echo reachable) (API $("$JQ_BIN" -r '.cli_version.minimum // .version // "?"' <<<"$out" 2>/dev/null || echo ?))"
+    else warn "Cloud Foundry: could not read /v3/info"; fail=1; fi
+  fi
+
+  [ "$any" -eq 1 ] || { err "No plane configured to check."; exit "$EX_USAGE"; }
+  if [ "$fail" -eq 0 ]; then ok "Dry run OK — read-only access verified."; else die "$EX_CONN" "Dry run: one or more planes unreachable (see above)."; fi
+}
+
+# Run collectors that exist (later build stages add them). Each is non-fatal.
+_run_collector() { # _run_collector <fn> <label>
+  local fn="$1" label="$2"
+  declare -F "$fn" >/dev/null || { dbg "collector ${fn} not present yet"; return 0; }
+  phase "$label"
+  "$fn" "$RUN_DIR" || { err "${label} failed; partial output in ${RUN_DIR}."; mark_partial; }
+}
+
+cmd_scan() {
+  init_output
+  info "Starting read-only inventory scan."
+
+  _run_collector collect_foundation "Foundation / Ops Manager"
+  _run_collector collect_bosh       "BOSH"
+  _run_collector collect_cf         "Cloud Foundry"
+  _run_collector collect_raw        "Raw resource capture"
+  [ "${PERF_WINDOW_DAYS:-0}" != "skip" ] && _run_collector collect_metrics "Utilization"
+  _run_collector analyze_risks      "Risk & readiness analysis"
+  _run_collector compute_rightsizing "Right-sizing"
+  if declare -F generate_report >/dev/null; then
+    phase "Report"; generate_report "$RUN_DIR" || { err "Report generation failed."; mark_partial; }
+  fi
+
+  phase "Assembly"; assemble_inventory
+  if [ -n "${RAW_DIR:-}" ]; then
+    raw_index
+    ok "Raw archive: $("$JQ_BIN" 'length' "${RAW_DIR}/index.json" 2>/dev/null || echo 0) resource(s) in raw/"
+  fi
+  RUN_COMPLETE=1
+  ok "Scan complete. Output in ${RUN_DIR}"
+
+  if [ -n "${UPLOAD_DEST:-}" ] && declare -F upload_run >/dev/null; then
+    phase "Upload"; upload_run "$RUN_DIR" "$UPLOAD_DEST" || { err "Upload to '${UPLOAD_DEST}' failed (output is still on disk)."; mark_partial; }
+  fi
+
+  if [ "$OUTPUT_FORMAT" = "json" ]; then
+    "$JQ_BIN" -n --arg dir "$RUN_DIR" --argjson partial "$PCFCENSUS_PARTIAL" \
+      --slurpfile counts <("$JQ_BIN" '.counts' "${RUN_DIR}/inventory.json") \
+      '{run_dir:$dir, partial:($partial==1), counts:$counts[0]}'
+  fi
+  [ "$PCFCENSUS_PARTIAL" -eq 1 ] && exit "$EX_PARTIAL"
+  return 0
+}
+
+load_config_resolved() { resolve_config; load_config "$RESOLVED_CONFIG_FILE"; apply_cli_overrides; }
+
+run_scan_path() {
+  require_runtime
+  load_config_resolved
+  validate_config
+  prepare_connection
+  if [ "$DO_DRY_RUN" -eq 1 ]; then cmd_dry_run; else cmd_scan; fi
+}
+
+# --- Main -------------------------------------------------------------------
+main() {
+  parse_args "$@"
+  require_bash
+  # Bare `--help` (no command typed) -> full usage; `<cmd> --help` -> command help.
+  if [ "$WANT_HELP" -eq 1 ]; then
+    if [ "$EXPLICIT_COMMAND" -eq 1 ]; then help_for "$COMMAND"; else usage; fi
+    exit 0
+  fi
+  case "$OUTPUT_FORMAT" in table|json) ;; *) usage_error "invalid --format '${OUTPUT_FORMAT}' (table|json)";; esac
+
+  case "$COMMAND" in
+    version) printf 'pcfcensus %s\n%s · © %s %s · %s\n' "${PCFCENSUS_VERSION}" "$PCFCENSUS_NAME" "$PCFCENSUS_YEAR" "$PCFCENSUS_AUTHOR" "$PCFCENSUS_LICENSE"; exit 0 ;;
+    help)    if [ -n "${ARGS[0]:-}" ]; then help_for "${ARGS[0]}"; else usage; fi; exit 0 ;;
+    completion) if declare -F cmd_completion >/dev/null; then cmd_completion "${ARGS[0]:-}"; else die "completion module not installed"; fi; exit 0 ;;
+
+    config)  load_config_resolved 2>/dev/null || true; cmd_config; exit 0 ;;
+    doctor)  load_config_resolved 2>/dev/null || true; cmd_doctor; exit $? ;;
+    demo)
+      info "Demo: scanning bundled sample data (no foundation, no credentials needed)."
+      export PCFCENSUS_FIXTURES="${SELF_DIR}/tests/fixtures"
+      load_config_resolved 2>/dev/null || true
+      [ -n "${CLI[OUTPUT_DIR]:-}" ] || OUTPUT_DIR="${OUTPUT_DIR:-./output}"
+      validate_config; cmd_scan
+      ok "Demo done. Output in ${RUN_DIR}"
+      exit 0 ;;
+
+    configure)
+      local cname="default"; local -a sets=(); local i
+      for ((i=0; i<${#ARGS[@]}; i++)); do
+        case "${ARGS[$i]}" in
+          --set) i=$((i+1)); [ "$i" -lt "${#ARGS[@]}" ] && sets+=("${ARGS[$i]}") ;;
+          --set=*) sets+=("${ARGS[$i]#*=}") ;;
+          --*) ;;
+          *) cname="${ARGS[$i]}" ;;
+        esac
+      done
+      if [ "${#sets[@]}" -gt 0 ]; then
+        configure_apply "$cname" "${sets[@]}"
+        info "Review it:  pcfcensus --profile ${cname} config"
+      elif [ -t 0 ]; then cmd_configure "$cname"
+      else usage_error "configure needs a TTY for the interactive flow, or use: pcfcensus configure ${cname} --set KEY=VALUE ..."; fi
+      exit 0 ;;
+
+    profiles|profile)
+      if [ "${ARGS[0]:-}" = "show" ]; then profile_show "${ARGS[1]:-${PROFILE:-default}}"
+      else profile_list; fi; exit 0 ;;
+
+    upload)
+      [ "${#ARGS[@]}" -ge 1 ] || usage_error "upload requires a run directory: pcfcensus upload DIR [--dest URL]"
+      declare -F upload_run >/dev/null || die "upload module not installed (later build stage)."
+      require_runtime; load_config_resolved
+      upload_run "${ARGS[0]}" "${UPLOAD_DEST:-}"; exit $? ;;
+
+    schedule)
+      declare -F schedule_add >/dev/null || die "schedule module not installed (later build stage)."
+      local sub="${ARGS[0]:-}"
+      case "$sub" in
+        list)   schedule_list ;;
+        remove) schedule_remove "${PROFILE:-}" ;;
+        add)    load_config_resolved 2>/dev/null || true; schedule_add "${PROFILE:-default}" "${CLI[__cron]:-}" "${CLI[__preset]:-}" ;;
+        run)    PROFILE="${PROFILE:-default}"; run_scan_path ;;
+        *) usage_error "schedule needs a subcommand: add|list|remove|run" ;;
+      esac
+      exit 0 ;;
+
+    upgrade)
+      declare -F cmd_upgrade >/dev/null || die "upgrade module not installed (later build stage)."
+      load_config_resolved 2>/dev/null || true
+      cmd_upgrade ${ARGS[@]+"${ARGS[@]}"}; exit $? ;;
+
+    scan)
+      if [ "${#ARGS[@]}" -gt 0 ]; then usage_error "unexpected argument '${ARGS[0]}'.$(_suggest_command "${ARGS[0]}")"; fi
+      run_scan_path ;;
+    *) usage_error "unknown command '${COMMAND}'.$(_suggest_command "$COMMAND")" ;;
+  esac
+}
+
+_on_exit() { cleanup_tmpdirs; }
+_on_interrupt() {
+  cleanup_tmpdirs
+  [ -n "${RUN_DIR:-}" ] && [ "${RUN_COMPLETE:-0}" -eq 0 ] && touch "${RUN_DIR}/INCOMPLETE" 2>/dev/null
+  err "interrupted."
+  exit "$EX_INTERRUPT"
+}
+trap _on_exit EXIT
+trap _on_interrupt INT TERM
+umask 077
+
+main "$@"

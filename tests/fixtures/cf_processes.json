@@ -1,0 +1,7 @@
+{ "resources": [
+  { "guid": "p-frontend", "type": "web", "instances": 2, "memory_in_mb": 512, "disk_in_mb": 1024, "health_check": { "type": "http" }, "relationships": { "app": { "data": { "guid": "a-frontend" } } } },
+  { "guid": "p-legacy", "type": "web", "instances": 1, "memory_in_mb": 1024, "disk_in_mb": 1024, "health_check": { "type": "port" }, "relationships": { "app": { "data": { "guid": "a-legacy" } } } },
+  { "guid": "p-worker", "type": "web", "instances": 1, "memory_in_mb": 256, "disk_in_mb": 512, "health_check": { "type": "process" }, "relationships": { "app": { "data": { "guid": "a-worker" } } } },
+  { "guid": "p-broken", "type": "web", "instances": 2, "memory_in_mb": 256, "disk_in_mb": 512, "health_check": { "type": "port" }, "relationships": { "app": { "data": { "guid": "a-broken" } } } },
+  { "guid": "p-batch", "type": "web", "instances": 1, "memory_in_mb": 5120, "disk_in_mb": 2048, "health_check": { "type": "process" }, "relationships": { "app": { "data": { "guid": "a-batch" } } } }
+], "pagination": { "next": null } }

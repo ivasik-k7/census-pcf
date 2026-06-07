@@ -1,0 +1,57 @@
+name: release
+
+on:
+  push:
+    tags: [ 'v*.*.*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Tag must match VERSION
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          file="$(cat VERSION)"
+          if [ "$tag" != "$file" ]; then
+            echo "Tag v$tag does not match VERSION file ($file)." >&2; exit 1
+          fi
+
+      - name: jq
+        run: sudo apt-get update && sudo apt-get install -y jq shellcheck
+
+      - name: Lint + test (must pass before publishing)
+        run: |
+          for f in pcfcensus setup.sh lib/*.sh tests/*.sh; do bash -n "$f"; done
+          shellcheck -S error pcfcensus setup.sh lib/*.sh
+          bash ./tests/run_tests.sh
+
+      - name: Build source tarball + checksums
+        id: build
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          stage="pcfcensus"
+          mkdir -p "dist/${stage}"
+          # Stage into an excluded dir so tar never reads its own output
+          # (that triggers "tar: file changed as we read it" -> exit 1).
+          tar cf - \
+            --exclude='./.git' --exclude='./bin' --exclude='./output' \
+            --exclude='./.env' --exclude='./dist' . | tar xf - -C "dist/${stage}"
+          tar czf "dist/pcfcensus-${ver}.tar.gz" -C dist "${stage}"
+          ( cd dist && sha256sum "pcfcensus-${ver}.tar.gz" > checksums.txt )
+          cat dist/checksums.txt
+
+      - name: Publish GitHub Release (idempotent)
+        uses: softprops/action-gh-release@v2
+        with:
+          name: pcfcensus ${{ github.ref_name }}
+          files: |
+            dist/pcfcensus-*.tar.gz
+            dist/checksums.txt
+          generate_release_notes: true
+          fail_on_unmatched_files: true

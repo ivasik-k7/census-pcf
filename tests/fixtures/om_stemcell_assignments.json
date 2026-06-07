@@ -1,0 +1,4 @@
+{ "products": [
+  { "guid": "cf-abc123", "identifier": "cf", "required_stemcell_version": "1.100", "required_stemcell_os": "ubuntu-jammy" },
+  { "guid": "p-mysql-xyz789", "identifier": "p-mysql", "required_stemcell_version": "621.180", "required_stemcell_os": "ubuntu-xenial" }
+] }

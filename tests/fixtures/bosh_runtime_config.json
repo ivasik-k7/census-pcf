@@ -1,0 +1,1 @@
+{ "Tables": [ { "Rows": [ { "content": "releases:\n- name: bosh-dns\n  version: 1.30.0\naddons:\n- name: bosh-dns\n  jobs:\n  - name: bosh-dns\n    release: bosh-dns\n" } ] } ] }

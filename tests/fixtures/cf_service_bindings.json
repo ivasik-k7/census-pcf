@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "sb-1", "relationships": { "service_instance": { "data": { "guid": "si-mydb" } }, "app": { "data": { "guid": "a-frontend" } } } },
+  { "guid": "sb-2", "relationships": { "service_instance": { "data": { "guid": "si-mydb" } }, "app": { "data": { "guid": "a-legacy" } } } }
+], "pagination": { "next": null } }

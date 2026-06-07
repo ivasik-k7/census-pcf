@@ -1,0 +1,10 @@
+# Editable t-shirt sizes for CF app right-sizing recommendations.
+# right-sizing picks the smallest tier whose mem_mb covers p95 memory plus a
+# headroom factor (see SINGLE_INSTANCE_POLICY / THRESHOLD_* in config).
+name,mem_mb,note
+xs,128,Lightweight/static or sidecar
+s,256,Small service
+m,512,Default web app
+l,1024,Memory-moderate app
+xl,2048,Heavy JVM / cache-warm app
+xxl,4096,Large monolith (review before adopting)

@@ -1,0 +1,5 @@
+{ "vm_types": [
+  { "name": "medium", "cpu": 2, "ram": 4096, "ephemeral_disk": 32768 },
+  { "name": "large.cpu", "cpu": 8, "ram": 8192, "ephemeral_disk": 65536 },
+  { "name": "xlarge.mem", "cpu": 8, "ram": 32768, "ephemeral_disk": 131072 }
+] }

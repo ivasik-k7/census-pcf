@@ -1,0 +1,9 @@
+# Default owners for everything in the repo.
+* @ivasik-k7
+
+# The read-only safety core requires extra scrutiny.
+/lib/om_ro.sh    @ivasik-k7
+/lib/bosh_ro.sh  @ivasik-k7
+/lib/cf_ro.sh    @ivasik-k7
+/tests/test_readonly.sh @ivasik-k7
+/share/schema.json      @ivasik-k7

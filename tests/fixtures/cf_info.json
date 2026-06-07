@@ -1,0 +1,6 @@
+{
+  "name": "Cloud Foundry",
+  "build": "v40.6.0",
+  "version": 40,
+  "cli_version": { "minimum": "8.0.0", "recommended": "8.7.0" }
+}

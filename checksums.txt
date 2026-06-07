@@ -1,0 +1,7 @@
+# SHA-256 checksums for vendored CLIs (om, bosh, cf, jq).
+# Format:  <sha256>  <asset-filename>
+#
+# setup.sh verifies each download against this file. On the FIRST download of an
+# asset with no entry here, setup.sh trust-on-first-use (TOFU) pins the computed
+# digest by appending it below — REVIEW it against the upstream-published
+# checksum and commit it. Thereafter a mismatch fails the install.

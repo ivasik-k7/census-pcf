@@ -1,0 +1,4 @@
+{ "availability_zones": [
+  { "name": "az1", "iaas_configuration_name": "default", "clusters": [ { "cluster": "Cluster-A" } ] },
+  { "name": "az2", "iaas_configuration_name": "default", "clusters": [ { "cluster": "Cluster-B" } ] }
+] }

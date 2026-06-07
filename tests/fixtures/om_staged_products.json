@@ -1,0 +1,5 @@
+[
+  { "guid": "p-bosh-000", "type": "p-bosh", "product_version": "2.10.59" },
+  { "guid": "cf-abc123", "type": "cf", "product_version": "2.11.30" },
+  { "guid": "p-mysql-xyz789", "type": "p-mysql", "product_version": "2.10.7" }
+]

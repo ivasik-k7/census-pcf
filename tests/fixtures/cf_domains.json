@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "d-apps", "name": "apps.example.com", "internal": false, "relationships": { "organization": { "data": null } } },
+  { "guid": "d-internal", "name": "apps.internal", "internal": true, "relationships": { "organization": { "data": null } } }
+], "pagination": { "next": null } }

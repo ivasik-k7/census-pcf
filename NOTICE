@@ -1,0 +1,23 @@
+PCF Census (pcfcensus)
+Copyright 2026 Ivan Kovtun
+
+This product is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this product except in compliance with the License. You may
+obtain a copy of the License in the LICENSE file or at
+http://www.apache.org/licenses/LICENSE-2.0
+
+------------------------------------------------------------------------------
+This product downloads and invokes the following third-party command-line tools
+at runtime (vendored into ./bin by setup.sh; not redistributed in source form):
+
+  * om — Ops Manager CLI (https://github.com/pivotal-cf/om)
+      Apache License 2.0.
+  * bosh — BOSH CLI (https://github.com/cloudfoundry/bosh-cli)
+      Apache License 2.0.
+  * cf — Cloud Foundry CLI (https://github.com/cloudfoundry/cli)
+      Apache License 2.0.
+  * jq — command-line JSON processor (https://github.com/jqlang/jq)
+      MIT-style license (see the jq project).
+
+Each tool is the property of its respective authors and is governed by its own
+license. pcfcensus only invokes these tools with read-only/GET operations.

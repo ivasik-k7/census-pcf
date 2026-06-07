@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "br-mysql", "name": "p-mysql-broker", "url": "https://mysql-broker.sys.example.com", "relationships": { "space": { "data": null } } },
+  { "guid": "br-redis", "name": "p-redis-broker", "url": "https://redis-broker.sys.example.com", "relationships": { "space": { "data": null } } }
+], "pagination": { "next": null } }

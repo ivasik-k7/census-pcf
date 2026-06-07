@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "pl-dbsmall", "name": "db-small", "free": false, "available": true, "visibility_type": "public", "relationships": { "service_offering": { "data": { "guid": "of-mysql" } } } },
+  { "guid": "pl-shared", "name": "shared-vm", "free": true, "available": true, "visibility_type": "public", "relationships": { "service_offering": { "data": { "guid": "of-redis" } } } }
+], "pagination": { "next": null } }

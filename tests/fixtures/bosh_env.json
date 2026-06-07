@@ -1,0 +1,9 @@
+{
+  "Tables": [
+    {
+      "Rows": [
+        { "name": "my-bosh", "uuid": "ab12cd34-ef56-7890", "version": "278.6.0 (00000000)", "cpi": "vsphere_cpi", "user": "pcfcensus_read" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{ "resources": [
+  { "guid": "bp-java", "name": "java_buildpack", "position": 1, "enabled": true, "locked": false, "stack": "cflinuxfs4", "filename": "java_buildpack-v4.60.zip" },
+  { "guid": "bp-php", "name": "php_buildpack", "position": 2, "enabled": true, "locked": false, "stack": "cflinuxfs3", "filename": "php_buildpack-v4.5.zip" },
+  { "guid": "bp-static", "name": "staticfile_buildpack", "position": 3, "enabled": true, "locked": false, "stack": "cflinuxfs4", "filename": "staticfile_buildpack-v1.6.zip" }
+], "pagination": { "next": null } }

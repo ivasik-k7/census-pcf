@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "si-mydb", "name": "mydb", "type": "managed", "upgrade_available": true, "syslog_drain_url": "", "last_operation": { "type": "create", "state": "succeeded" }, "relationships": { "space": { "data": { "guid": "s-prodweb" } }, "service_plan": { "data": { "guid": "pl-dbsmall" } } } },
+  { "guid": "si-cache", "name": "cache", "type": "managed", "upgrade_available": false, "syslog_drain_url": "syslog://drain.example.com:514", "last_operation": { "type": "update", "state": "failed" }, "relationships": { "space": { "data": { "guid": "s-sysdev" } }, "service_plan": { "data": { "guid": "pl-shared" } } } }
+], "pagination": { "next": null } }

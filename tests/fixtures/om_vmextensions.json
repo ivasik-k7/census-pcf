@@ -1,0 +1,1 @@
+{ "vm_extensions": [ { "name": "public_lb", "cloud_properties": { "security_groups": ["lb"] } } ] }

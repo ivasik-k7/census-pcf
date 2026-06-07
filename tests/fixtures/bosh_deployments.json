@@ -1,0 +1,4 @@
+{ "Tables": [ { "Rows": [
+  { "name": "cf-abc123", "release_s": "cf/0.1.0\ndiego/2.0", "stemcell_s": "ubuntu-jammy/1.100", "team_s": "", "cloud_config": "latest" },
+  { "name": "p-mysql-xyz789", "release_s": "mysql/0.40", "stemcell_s": "ubuntu-xenial/621.180", "team_s": "", "cloud_config": "outdated" }
+] } ] }

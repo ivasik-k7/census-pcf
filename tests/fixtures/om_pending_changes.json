@@ -1,0 +1,1 @@
+{ "product_changes": [ { "guid": "p-mysql-xyz789", "action": "update" }, { "guid": "cf-abc123", "action": "unchanged" } ] }

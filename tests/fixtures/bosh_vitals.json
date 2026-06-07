@@ -1,0 +1,68 @@
+{
+  "Tables": [
+    {
+      "Rows": [
+        {
+          "instance": "diego_cell/aa11",
+          "index": "0",
+          "deployment": "cf-abc123",
+          "process_state": "running",
+          "cpu_user": "22.5%",
+          "cpu_sys": "8.0%",
+          "cpu_wait": "0.5%",
+          "memory_usage": "92% (3.6 GB)",
+          "swap_usage": "0% (0 B)",
+          "system_disk_usage": "35%",
+          "ephemeral_disk_usage": "48%",
+          "persistent_disk_usage": "55%",
+          "load": "1.20, 1.05, 0.98"
+        },
+        {
+          "instance": "diego_cell/bb22",
+          "index": "1",
+          "deployment": "cf-abc123",
+          "process_state": "running",
+          "cpu_user": "18.0%",
+          "cpu_sys": "6.5%",
+          "cpu_wait": "0.4%",
+          "memory_usage": "54% (2.1 GB)",
+          "swap_usage": "0% (0 B)",
+          "system_disk_usage": "33%",
+          "ephemeral_disk_usage": "41%",
+          "persistent_disk_usage": "50%",
+          "load": "0.90, 0.85, 0.80"
+        },
+        {
+          "instance": "router/cc33",
+          "index": "0",
+          "deployment": "cf-abc123",
+          "process_state": "failing",
+          "cpu_user": "5.0%",
+          "cpu_sys": "2.0%",
+          "cpu_wait": "0.1%",
+          "memory_usage": "30% (1.2 GB)",
+          "swap_usage": "0% (0 B)",
+          "system_disk_usage": "20%",
+          "ephemeral_disk_usage": "15%",
+          "persistent_disk_usage": "0%",
+          "load": "0.10, 0.12, 0.15"
+        },
+        {
+          "instance": "mysql/dd44",
+          "index": "0",
+          "deployment": "p-mysql-xyz789",
+          "process_state": "running",
+          "cpu_user": "12.0%",
+          "cpu_sys": "4.0%",
+          "cpu_wait": "1.0%",
+          "memory_usage": "40% (12.8 GB)",
+          "swap_usage": "1% (0.3 GB)",
+          "system_disk_usage": "25%",
+          "ephemeral_disk_usage": "30%",
+          "persistent_disk_usage": "88%",
+          "load": "0.50, 0.55, 0.60"
+        }
+      ]
+    }
+  ]
+}

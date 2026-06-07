@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "q-default", "name": "default", "apps": { "total_memory_in_mb": 102400, "per_process_memory_in_mb": 4096, "total_instances": -1 }, "services": { "total_service_instances": -1 }, "routes": { "total_routes": 1000, "total_reserved_ports": 5 }, "relationships": { "organizations": { "data": [ { "guid": "o-system" } ] } } },
+  { "guid": "q-prod", "name": "prod-quota", "apps": { "total_memory_in_mb": 2560, "per_process_memory_in_mb": 2048, "total_instances": 50 }, "services": { "total_service_instances": 25 }, "routes": { "total_routes": 100, "total_reserved_ports": 0 }, "relationships": { "organizations": { "data": [ { "guid": "o-prod" } ] } } }
+], "pagination": { "next": null } }

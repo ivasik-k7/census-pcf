@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: bash -n (syntax)
+        run: |
+          for f in pcfcensus setup.sh lib/*.sh tests/*.sh; do
+            bash -n "$f"
+          done
+      - name: shellcheck
+        run: shellcheck -S warning pcfcensus setup.sh lib/*.sh || true
+      - name: shellcheck (errors fail the build)
+        run: shellcheck -S error pcfcensus setup.sh lib/*.sh
+
+  test:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure modern bash + jq (macOS)
+        if: runner.os == 'macOS'
+        run: brew install bash jq
+      - name: Ensure jq (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Run the offline test suite (fixtures; no live foundation)
+        run: bash ./tests/run_tests.sh
+
+  readonly-guard:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Read-only safety guard
+        run: bash ./tests/test_readonly.sh

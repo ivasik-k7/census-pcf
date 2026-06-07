@@ -1,0 +1,5 @@
+{ "certificates": [
+  { "location": "/opsmgr/cf-abc123/router_to_ssl_cert", "subject": "CN=*.sys.example.com", "issuer": "CN=Ops Manager CA", "is_ca": false, "valid_from": "2025-06-19T00:00:00Z", "valid_until": "2026-06-19T00:00:00Z", "configurable": true },
+  { "location": "/opsmgr/cf-abc123/uaa_ssl", "subject": "CN=uaa.sys.example.com", "issuer": "CN=Ops Manager CA", "is_ca": false, "valid_from": "2025-12-31T00:00:00Z", "valid_until": "2026-12-31T00:00:00Z", "configurable": true },
+  { "location": "/opsmgr/director/bosh_ca", "subject": "CN=Ops Manager CA", "issuer": "CN=Ops Manager CA", "is_ca": true, "valid_from": "2024-01-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z", "configurable": false }
+] }

@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "s-sysdev", "name": "dev", "relationships": { "organization": { "data": { "guid": "o-system" } }, "isolation_segment": { "data": null } } },
+  { "guid": "s-prodweb", "name": "web", "relationships": { "organization": { "data": { "guid": "o-prod" } }, "isolation_segment": { "data": null } } }
+], "pagination": { "next": null } }

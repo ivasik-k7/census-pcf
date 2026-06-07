@@ -1,0 +1,140 @@
+.\" Manpage for pcfcensus.
+.TH PCFCENSUS 1 "2026" "pcfcensus" "PCF Census Manual"
+.SH NAME
+pcfcensus \- strictly read-only inventory & assessment for PCF/Tanzu foundations
+.SH SYNOPSIS
+.B pcfcensus
+[\fIscan\fR] [\fIoptions\fR]
+.br
+.B pcfcensus
+\fIcommand\fR [\fIoptions\fR]
+.SH DESCRIPTION
+.B pcfcensus
+(PCF Census) performs a strictly read-only inventory and upgrade/migration
+readiness assessment of a Pivotal/VMware Tanzu (PCF/TAS) foundation across
+Ops Manager, BOSH, and Cloud Foundry. It emits CSV + JSON per category, a
+combined \fIinventory.json\fR, and a human-readable \fIsummary.md\fR/\fIsummary.html\fR
+report, and can ship the run to external object storage.
+.PP
+It never creates, modifies, scales, stops, starts, restages, pushes, deletes,
+binds, configures, applies changes, or runs errands/tasks. All control-plane
+access is funneled through per-plane read-only wrappers that allowlist read
+verbs and force \fBcurl\fR to HTTP GET; a build-time test enforces this.
+.SH COMMANDS
+.TP
+.B scan
+(default) collect inventory + utilization + risk/readiness analysis.
+.TP
+.B demo
+run the full pipeline on bundled sample data (no foundation, no credentials).
+.TP
+.B configure \fR[\fIPROFILE\fR]
+create/update a profile interactively or with \fB--set KEY=VAL\fR (no secrets).
+.TP
+.B config
+print the effective configuration and credential source (never values).
+.TP
+.B doctor
+diagnose tool/config/credential/output readiness with a go/no-go verdict.
+.TP
+.B profiles \fR[\fBshow\fR \fIPROFILE\fR]
+list profiles, or print one.
+.TP
+.B upload \fIDIR\fR [\fB--dest\fR \fIURL\fR]
+pack and ship a run directory to a destination.
+.TP
+.B schedule \fBadd\fR|\fBlist\fR|\fBremove\fR|\fBrun\fR
+manage a recurring cron scan+upload.
+.TP
+.B upgrade \fR[\fB--check\fR]
+self-update from the official GitHub Releases (checksum-verified).
+.TP
+.B completion \fBbash\fR|\fBzsh\fR|\fBfish\fR
+print a shell completion script.
+.TP
+.B version \fR| \fBhelp\fR \fR[\fIcommand\fR]
+print version/attribution, or help.
+.SH OPTIONS
+.TP
+.B -p, --profile \fINAME\fR
+use a configured profile (~/.config/pcfcensus/profiles).
+.TP
+.B -n, --dry-run
+read-only connectivity check to each plane, then exit.
+.TP
+.B -C, --config \fIFILE\fR
+load a specific config file instead of a profile.
+.TP
+.B --org \fINAME\fR, --space \fINAME\fR, --deployment \fINAME\fR, --app \fIGLOB\fR
+scope filters for large estates.
+.TP
+.B --perf-days \fIN\fR
+optional Prometheus look-back window (0 = point-in-time).
+.TP
+.B --output \fIDIR\fR
+base output directory (default ./output).
+.TP
+.B --dest \fIURL\fR
+upload the run on completion (path, s3://, gs://, az://, sftp://, https://).
+.TP
+.B --format \fBtable\fR|\fBjson\fR
+final result on stdout (json = machine-readable).
+.TP
+.B --insecure
+allow self-signed TLS to Ops Manager and CF (warns loudly).
+.TP
+.B --fixtures \fIDIR\fR
+OFFLINE: read canned JSON instead of contacting the foundation.
+.TP
+.B -q, --quiet ; -v, --verbose ; --no-color ; --no-progress
+output controls.
+.SH ENVIRONMENT
+.TP
+Ops Manager: \fBOM_TARGET\fR, \fBOM_USERNAME\fR/\fBOM_PASSWORD\fR or
+\fBOM_CLIENT_ID\fR/\fBOM_CLIENT_SECRET\fR, \fBOM_SKIP_SSL_VALIDATION\fR.
+.TP
+BOSH: \fBBOSH_ENVIRONMENT\fR, \fBBOSH_CLIENT\fR, \fBBOSH_CLIENT_SECRET\fR, \fBBOSH_CA_CERT\fR.
+.TP
+Cloud Foundry: \fBCF_API\fR, \fBCF_USERNAME\fR/\fBCF_PASSWORD\fR or
+\fBCF_CLIENT_ID\fR/\fBCF_CLIENT_SECRET\fR, \fBCF_SKIP_SSL\fR.
+.TP
+Optional: \fBPROM_URL\fR/\fBPROM_TOKEN\fR (historical p95), \fBUPLOAD_TOKEN\fR (uploads).
+.PP
+Secrets are read from the environment, OS keyring, or a prompt \(em never stored
+in a profile, never written to logs.
+.SH EXIT STATUS
+.TP
+.B 0
+success.
+.TP
+.B 2
+usage / bad arguments.
+.TP
+.B 3
+connectivity / authentication failure.
+.TP
+.B 4
+partial data (a non-fatal collector failed).
+.TP
+.B 130
+interrupted.
+.TP
+.B 1
+other error.
+.SH FILES
+.TP
+.I ~/.config/pcfcensus/profiles/<name>.env
+non-secret profile (mode 600).
+.TP
+.I ./output/<UTC-timestamp>/
+per-run output (CSV/JSON, inventory.json, summary.md/html, run.log).
+.TP
+.I matrices/
+editable EOL/support and right-sizing tables.
+.SH SEE ALSO
+.BR om (1),
+.BR bosh (1),
+.BR cf (1),
+.BR jq (1)
+.SH AUTHOR
+Ivan Kovtun. Licensed under Apache-2.0.

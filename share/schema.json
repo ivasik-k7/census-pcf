@@ -1,0 +1,60 @@
+{
+  "_comment": "Single source of truth for output table columns. The bash collectors build each *_CSV_KEYS from these (via schema_keys), and tests/test_schema.sh asserts the code matches this file. Order matters (CSV column order). Tables are grouped by plane: foundation/Ops Manager, BOSH, Cloud Foundry, then metrics and analysis.",
+  "tables": {
+    "foundation":        ["om_version","director_version","iaas_type","ssl_mode","pending_changes","product_count"],
+    "products":          ["name","type","staged_version","deployed_version","version_drift","stemcell_os","stemcell_version","status","guid"],
+    "om_networks":       ["name","subnet_count","cidrs","reserved_ranges","dns","gateway"],
+    "availability_zones":["name","iaas_configuration","cluster"],
+    "vm_types":          ["name","cpu","ram_mb","ephemeral_disk_mb"],
+    "vm_extensions":     ["name","cloud_properties"],
+    "certificates":      ["location","subject","issuer","is_ca","valid_from","valid_until","days_remaining","configurable"],
+    "errands":           ["product","name","type","enabled"],
+
+    "deployments":       ["name","release_set","stemcell_set","instance_count","vm_count","cloud_config","teams","drift"],
+    "releases":          ["name","version","used_by_count","used_by","multi_version_drift"],
+    "stemcells":         ["os","version","cpi","used_by_count","used_by","eol"],
+    "instances":         ["deployment","instance_group","index","id","az","vm_type","ips","state","process_state","active","ignore","bootstrap","vm_cid","disk_cid","agent_id","stemcell","uptime_days"],
+    "persistent_disks":  ["deployment","instance_group","index","size_mb","cid","usage_pct"],
+    "orphaned_disks":    ["disk_cid","size_mb","deployment","instance_group","orphaned_at"],
+
+    "orgs":              ["name","guid","status","quota","space_count","app_count","memory_used_mb","memory_quota_mb"],
+    "spaces":            ["org","name","guid","app_count","service_count","isolation_segment"],
+    "apps":              ["org","space","name","guid","state","instances_desired","instances_running","crashed_instances","memory_mb","disk_mb","lifecycle","buildpacks","stack","route_count","health_check_type","detected_ports","last_uploaded","last_updated"],
+    "app_instances":     ["org","space","app","index","state","uptime_days","cpu_pct","mem_used_mb","mem_quota_mb","disk_used_mb","disk_quota_mb"],
+    "services":          ["name","org","space","offering","plan","broker","bound_app_count","last_operation_type","last_operation_state","upgrade_available","syslog_drain","guid"],
+    "service_brokers":   ["name","url","space_scoped","guid"],
+    "service_offerings": ["name","broker","available","shareable","plan_count","guid"],
+    "service_plans":     ["offering","name","free","available","public","guid"],
+    "routes":            ["host","domain","path","org","space","bound_app_count","orphaned","guid"],
+    "domains":           ["name","kind","internal","org","guid"],
+    "buildpacks":        ["name","position","enabled","locked","stack","filename","eol","guid"],
+    "stacks":            ["name","description","eol","guid"],
+    "quotas":            ["scope","name","memory_limit_mb","instance_memory_limit_mb","app_instance_limit","total_routes","total_services","total_reserved_ports","guid"],
+    "isolation_segments":["name","org_count","guid"],
+    "security_groups":   ["name","running_default","staging_default","rule_count","allows_all_dest","guid"],
+    "feature_flags":     ["name","enabled"],
+    "roles":             ["level","scope","role_type","user_count"],
+
+    "app_utilization":   ["org","space","app","window_days","samples","insufficient_data","cpu_pct_avg","cpu_pct_peak","cpu_pct_p95","mem_mb_avg","mem_mb_peak","mem_mb_p95","mem_quota_mb","mem_pct_p95","disk_mb_avg","disk_mb_peak","disk_mb_p95","disk_quota_mb"],
+    "vm_utilization":    ["deployment","instance_group","index","window_days","samples","insufficient_data","cpu_user_pct","cpu_sys_pct","cpu_wait_pct","cpu_pct_p95","mem_pct_avg","mem_pct_peak","mem_pct_p95","swap_pct","disk_system_pct","disk_ephemeral_pct","disk_persistent_pct","load_1m"],
+
+    "blockers":          ["plane","entity","entity_type","severity","blocker","detail","status"],
+    "app_rightsizing":   ["org","space","app","basis","configured_mem_mb","configured_instances","p95_mem_mb","p95_cpu_pct","rec_mem_mb","rec_instances","fits","note"],
+    "vm_rightsizing":    ["deployment","instance_group","vm_type","basis","configured_ram_mb","p95_cpu_pct","p95_mem_pct","rec_vm_type","fits","note"]
+  },
+  "inventory_keys": {
+    "foundation": "foundation", "products": "products", "om_networks": "omNetworks",
+    "availability_zones": "availabilityZones", "vm_types": "vmTypes", "vm_extensions": "vmExtensions",
+    "certificates": "certificates", "errands": "errands",
+    "deployments": "deployments", "releases": "releases", "stemcells": "stemcells",
+    "instances": "instances", "persistent_disks": "persistentDisks", "orphaned_disks": "orphanedDisks",
+    "orgs": "orgs", "spaces": "spaces", "apps": "apps", "app_instances": "appInstances",
+    "services": "services", "service_brokers": "serviceBrokers", "service_offerings": "serviceOfferings",
+    "service_plans": "servicePlans", "routes": "routes", "domains": "domains",
+    "buildpacks": "buildpacks", "stacks": "stacks", "quotas": "quotas",
+    "isolation_segments": "isolationSegments", "security_groups": "securityGroups",
+    "feature_flags": "featureFlags", "roles": "roles",
+    "app_utilization": "appUtilization", "vm_utilization": "vmUtilization",
+    "blockers": "blockers", "app_rightsizing": "appRightsizing", "vm_rightsizing": "vmRightsizing"
+  }
+}

@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "of-mysql", "name": "p-mysql", "available": true, "shareable": true, "relationships": { "service_broker": { "data": { "guid": "br-mysql" } } } },
+  { "guid": "of-redis", "name": "p-redis", "available": true, "shareable": false, "relationships": { "service_broker": { "data": { "guid": "br-redis" } } } }
+], "pagination": { "next": null } }

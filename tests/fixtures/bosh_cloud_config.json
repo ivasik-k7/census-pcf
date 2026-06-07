@@ -1,0 +1,1 @@
+{ "Tables": [ { "Rows": [ { "content": "azs:\n- name: az1\n- name: az2\nvm_types:\n- name: medium\n  cloud_properties: {cpu: 2, ram: 4096}\nnetworks:\n- name: deployment\n  subnets:\n  - range: 10.0.4.0/24\n" } ] } ] }

@@ -1,0 +1,1 @@
+{ "errands": [ { "name": "smoke_tests", "post_deploy": true }, { "name": "deploy-notifications", "post_deploy": "when-changed" }, { "name": "delete-subnet", "pre_delete": true } ] }

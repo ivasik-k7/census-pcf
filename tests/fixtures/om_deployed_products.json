@@ -1,0 +1,5 @@
+[
+  { "installation_name": "p-bosh", "guid": "p-bosh-000", "type": "p-bosh", "product_version": "2.10.59" },
+  { "installation_name": "cf-abc123", "guid": "cf-abc123", "type": "cf", "product_version": "2.11.30" },
+  { "installation_name": "p-mysql-xyz789", "guid": "p-mysql-xyz789", "type": "p-mysql", "product_version": "2.10.5" }
+]

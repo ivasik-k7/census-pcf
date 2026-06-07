@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "sg-default", "name": "public_networks", "globally_enabled": { "running": true, "staging": true }, "rules": [ { "protocol": "tcp", "destination": "0.0.0.0/0", "ports": "443" } ] },
+  { "guid": "sg-dns", "name": "dns", "globally_enabled": { "running": true, "staging": false }, "rules": [ { "protocol": "udp", "destination": "10.0.0.2", "ports": "53" } ] }
+], "pagination": { "next": null } }

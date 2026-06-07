@@ -1,0 +1,4 @@
+{ "Tables": [ { "Rows": [
+  { "name": "bosh-vsphere-esxi-ubuntu-jammy-go_agent", "os": "ubuntu-jammy", "version": "1.100", "cpi": "", "cid": "sc-jammy" },
+  { "name": "bosh-vsphere-esxi-ubuntu-xenial-go_agent", "os": "ubuntu-xenial", "version": "621.180", "cpi": "", "cid": "sc-xenial" }
+] } ] }

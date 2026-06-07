@@ -1,0 +1,19 @@
+# Vendored CLIs (populated by ./setup.sh) — never commit binaries.
+/bin/*
+!/bin/.gitkeep
+
+# Run output (timestamped, may contain environment names).
+/output/*
+!/output/.gitkeep
+
+# Build/release staging (CI writes tarballs here).
+/dist/
+
+# Local config & secrets — never commit.
+/.env
+*.env.local
+
+# Editor / OS noise.
+*.swp
+*~
+.DS_Store

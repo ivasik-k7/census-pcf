@@ -1,0 +1,5 @@
+{ "resources": [
+  { "guid": "r-frontend", "host": "frontend", "path": "", "relationships": { "space": { "data": { "guid": "s-prodweb" } }, "domain": { "data": { "guid": "d-apps" } } }, "destinations": [ { "app": { "guid": "a-frontend" } } ] },
+  { "guid": "r-legacy", "host": "legacy", "path": "", "relationships": { "space": { "data": { "guid": "s-prodweb" } }, "domain": { "data": { "guid": "d-apps" } } }, "destinations": [ { "app": { "guid": "a-legacy" } } ] },
+  { "guid": "r-orphan", "host": "old-promo", "path": "", "relationships": { "space": { "data": { "guid": "s-prodweb" } }, "domain": { "data": { "guid": "d-apps" } } }, "destinations": [] }
+], "pagination": { "next": null } }

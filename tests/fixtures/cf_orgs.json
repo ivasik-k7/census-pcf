@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "o-system", "name": "system", "suspended": false, "relationships": { "quota": { "data": { "guid": "q-default" } } } },
+  { "guid": "o-prod", "name": "prod", "suspended": false, "relationships": { "quota": { "data": { "guid": "q-prod" } } } }
+], "pagination": { "next": null } }

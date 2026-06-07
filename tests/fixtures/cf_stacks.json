@@ -1,0 +1,4 @@
+{ "resources": [
+  { "guid": "st-fs4", "name": "cflinuxfs4", "description": "Ubuntu Jammy" },
+  { "guid": "st-fs3", "name": "cflinuxfs3", "description": "Ubuntu Bionic (EOL)" }
+], "pagination": { "next": null } }

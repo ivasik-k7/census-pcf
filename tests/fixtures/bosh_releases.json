@@ -1,0 +1,5 @@
+{ "Tables": [ { "Rows": [
+  { "name": "cf", "version": "0.1.0" },
+  { "name": "diego", "version": "2.0" },
+  { "name": "mysql", "version": "0.40" }
+] } ] }

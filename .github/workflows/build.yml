@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# Produces downloadable artifacts:
+#   * pcfcensus-<ver>-src.tgz                      source only (setup.sh fetches tools)
+#   * pcfcensus-<ver>-offline-linux-amd64.tgz      source + vendored om/bosh/cf/jq
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Derive version
+        id: ver
+        run: echo "v=$(cat VERSION)-g$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Stage the tree into an excluded dir first, so tar never reads its own
+      # output (that triggers "tar: file changed as we read it" -> exit 1).
+      - name: Stage source bundle
+        run: |
+          ver="${{ steps.ver.outputs.v }}"
+          stage="pcfcensus"
+          mkdir -p "dist/${stage}"
+          tar cf - \
+            --exclude='./.git' --exclude='./output' --exclude='./.env' \
+            --exclude='./bin' --exclude='./dist' . | tar xf - -C "dist/${stage}"
+          tar czf "dist/pcfcensus-${ver}-src.tgz" -C dist "${stage}"
+
+      - name: Vendor tools (om/bosh/cf/jq) for offline bundle
+        run: bash ./setup.sh --no-cli || true
+
+      - name: Offline bundle (Linux x86_64)
+        run: |
+          ver="${{ steps.ver.outputs.v }}"
+          stage="pcfcensus"
+          [ -d bin ] && cp -r bin "dist/${stage}/bin" || true
+          tar czf "dist/pcfcensus-${ver}-offline-linux-amd64.tgz" -C dist "${stage}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pcfcensus-bundles
+          path: dist/pcfcensus-*.tgz
+          if-no-files-found: error

@@ -1,0 +1,6 @@
+{ "resources": [
+  { "guid": "ro-1", "type": "organization_manager", "relationships": { "organization": { "data": { "guid": "o-prod" } }, "space": { "data": null } } },
+  { "guid": "ro-2", "type": "organization_auditor", "relationships": { "organization": { "data": { "guid": "o-prod" } }, "space": { "data": null } } },
+  { "guid": "ro-3", "type": "space_developer", "relationships": { "space": { "data": { "guid": "s-prodweb" } } } },
+  { "guid": "ro-4", "type": "space_developer", "relationships": { "space": { "data": { "guid": "s-sysdev" } } } }
+], "pagination": { "next": null } }

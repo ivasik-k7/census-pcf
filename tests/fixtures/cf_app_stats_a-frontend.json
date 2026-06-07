@@ -1,0 +1,4 @@
+{ "resources": [
+  { "index": 0, "state": "RUNNING", "uptime": 864000, "usage": { "cpu": 0.18, "mem": 322122547, "disk": 268435456 }, "mem_quota": 536870912, "disk_quota": 1073741824 },
+  { "index": 1, "state": "RUNNING", "uptime": 860400, "usage": { "cpu": 0.22, "mem": 343932928, "disk": 271581184 }, "mem_quota": 536870912, "disk_quota": 1073741824 }
+] }
